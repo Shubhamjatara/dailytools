@@ -36,7 +36,7 @@ Set `N8N_URL` and `CUTROOM_URL` to the existing apps. Their own authentication r
 [{"AllowedOrigins":["http://localhost:3000","https://tools.example.com"],"AllowedMethods":["POST"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3600}]
 ```
 
-The server returns a signed POST URL and form fields, valid for 15 minutes. The browser sends bytes directly to S3. The policy enforces exact byte length, object key, and Content-Type. Videos are limited to 5 GB; JPEG/PNG thumbnails to 2 MB. This is a single-request upload, not a resumable multipart upload. File types are validated from declared MIME metadata, not deep content inspection. Use this private app for trusted files.
+The server returns a signed POST URL and form fields, valid for 15 minutes. The browser sends bytes directly to S3. The policy enforces exact byte length, object key, and Content-Type. Videos are limited to 5 GB; thumbnails support JPEG, PNG, WebP, GIF, AVIF, and BMP with no application-imposed size cap. S3 request limits still apply. This is a single-request upload, not a resumable multipart upload. File types are validated from declared MIME metadata, not deep content inspection. Use this private app for trusted files.
 
 ## Google Sheets setup
 
