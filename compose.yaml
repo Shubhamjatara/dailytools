@@ -1,0 +1,11 @@
+services:
+  dailytools:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file: .env.local
+    restart: unless-stopped
+    volumes:
+      - google_connections:/app/.data
+volumes:
+  google_connections:
