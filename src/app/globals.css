@@ -1,8 +1,9 @@
 @import 'tailwindcss';
-:root { --background:#f8f9fb; --foreground:#17212d; --card:#ffffff; --primary:#246b50; --primary-foreground:#fff; --muted:#eef1f4; --muted-foreground:#707985; --border:#e2e6eb; --input:#dce1e7; --ring:#318462; --destructive:#c63535; }
+@custom-variant dark (&:where(.dark, .dark *));
+:root { color-scheme:dark; --background:var(--color-gray-950); --foreground:var(--color-gray-100); --card:var(--color-gray-900); --primary:var(--color-emerald-400); --primary-foreground:var(--color-gray-950); --muted:var(--color-gray-800); --muted-foreground:var(--color-gray-400); --border:var(--color-gray-800); --input:var(--color-gray-700); --ring:var(--color-emerald-400); --destructive:var(--color-red-600); }
 @theme inline { --color-background:var(--background); --color-foreground:var(--foreground); --color-card:var(--card); --color-primary:var(--primary); --color-primary-foreground:var(--primary-foreground); --color-muted:var(--muted); --color-muted-foreground:var(--muted-foreground); --color-border:var(--border); --color-input:var(--input); --color-ring:var(--ring); --color-destructive:var(--destructive); --font-sans:Arial,Helvetica,sans-serif; }
 * { border-color:var(--border); }
 body { background:var(--background); color:var(--foreground); font-family:Arial,Helvetica,sans-serif; }
 button, a, input[type=file] { -webkit-tap-highlight-color:transparent; }
 button:not(:disabled), a { cursor:pointer; }
-::selection { background:#d1e9dc; }
+::selection { background:var(--color-emerald-800); color:var(--color-gray-100); }
