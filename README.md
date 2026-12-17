@@ -27,7 +27,7 @@ Set `N8N_URL` and `CUTROOM_URL` to the existing apps. Their own authentication r
 3. Give the app identity this policy, replacing `YOUR_BUCKET`:
 
 ```json
-{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:PutObject","s3:GetObject"],"Resource":"arn:aws:s3:::YOUR_BUCKET/uploads/*"}]}
+{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:PutObject","s3:GetObject","s3:DeleteObject"],"Resource":"arn:aws:s3:::YOUR_BUCKET/uploads/*"}]}
 ```
 
 4. Add bucket CORS, replacing the production origin (add localhost only when developing):
@@ -74,7 +74,7 @@ GOOGLE_SHEET_TAB=Uploads
 
 Use the same OAuth client credentials when generating and using the refresh token. Keep all credentials server-side. The library refreshes access tokens automatically. Refresh tokens can expire or be revoked; reauthorize if needed. External consent apps in Testing mode typically issue refresh tokens that expire after seven days for the Sheets scope. See https://developers.google.com/identity/protocols/oauth2 for Google's expiration rules.
 
-Both authentication options use the eight-column layout below.
+Both authentication options use the ten-column layout below.
 
 ### Option B: service account
 
@@ -85,7 +85,7 @@ Leave all three OAuth values empty to use this option.
 3. Create a spreadsheet and a blank tab named `Uploads` (or set `GOOGLE_SHEET_TAB`). Share the spreadsheet with the service-account email as **Editor**.
 4. Copy the spreadsheet ID from `/spreadsheets/d/ID/edit` into `GOOGLE_SHEET_ID`.
 
-The sheet uses exactly these eight columns, in order:
+The sheet uses exactly these ten columns, in order:
 
 | Column | Field | Meaning |
 |---|---|---|
@@ -97,8 +97,10 @@ The sheet uses exactly these eight columns, in order:
 | F | status | UPLOADING, UPLOAD_FAILED, READY; later managed by n8n |
 | G | is_s3 | TRUE only after both files are verified in S3 |
 | H | created_at | UTC ISO timestamp when the row is created |
+| I | instagram | Upload to Instagram selection; TRUE by default, FALSE when unchecked |
+| J | uploaded_on_instagram | Instagram publishing status; FALSE until the publishing workflow marks it TRUE |
 
-A seven-column sheet gets only the created_at header added when H is empty. Existing rows retain blank dates. Conflicting headers or H data are not overwritten. No internal tracking columns are added. RAW writes preserve formula-like text as text and write real booleans. Keep A:H in order. Do not reorder or delete rows during active uploads; use filter views. Legacy 13-column sheets need separate migration.
+Existing seven- or eight-column sheets are extended only when the new columns are empty. Newly added Instagram columns receive real FALSE booleans for existing records; existing Instagram values are preserved. Existing rows retain blank dates. Conflicting headers or data in H:J are not overwritten. RAW writes preserve formula-like text as text and write real booleans. Keep A:J in order. No internal tracking columns are added. Legacy 13-column sheets need separate migration.
 
 ## Workflow
 
@@ -106,7 +108,17 @@ Select or drop multiple videos. Each needs its own title and thumbnail; descript
 
 The server creates a row before transfer with is_video_uploaded=FALSE, status=UPLOADING, is_s3=FALSE, and created_at. Completion verifies the session, signed receipt, and both S3 objects, then updates only status=READY and is_s3=TRUE. Failure sets status=UPLOAD_FAILED and is_s3=FALSE. The publishing flag and creation timestamp are preserved. Retry identity is encoded in S3 keys and the receipt, so no extra tracking columns are needed. Duplicate video keys are rejected. Removing an item from the page does not delete its files or row.
 
-Keep the tab open. Closing it can leave UPLOADING rows and partial objects. Local File objects and retry receipts are not persisted across refreshes. After a refresh, re-add the files as a new upload and manually remove any abandoned row/objects after checking them. Consider an S3 lifecycle policy for abandoned files according to your retention requirements; do not blindly expire files that your publishing workflow still needs.
+Keep the tab open. Closing it can leave UPLOADING rows and partial objects. Local File objects and retry receipts are not persisted across refreshes. After a refresh, re-add the files as a new upload and use Delete in the uploads table to remove abandoned rows and their files after checking them. Consider an S3 lifecycle policy for abandoned files according to your retention requirements; do not blindly expire files that your publishing workflow still needs.
+
+### Delete saved uploads
+
+Every saved row has a Delete button, with confirmation. The app resolves the selected row against its current data, deletes its video and thumbnail from the configured S3 bucket, then removes the actual Google Sheets row. Failed or partially successful file deletions retain the row so cleanup can be retried. Missing S3 objects can be deleted again safely. If Sheets removal fails after file deletion, refresh and retry the remaining row. References shared by another row and keys outside uploads/ are rejected to protect unrelated files.
+
+The app identity needs s3:DeleteObject (included in the policy above). Versioned S3 buckets retain older object versions according to bucket retention settings; this action creates delete markers rather than purging versions. Already published YouTube or Instagram posts are not removed.
+
+Stop uploads and external publishing workflows using the selected files before deleting. Delete is disabled while this page is uploading. Signed upload URLs already issued to other tabs remain valid until they expire and can recreate files. The app serializes its own writes and checks for moved/changed rows, but Sheets cannot atomically coordinate external editors or n8n; avoid simultaneous external row edits during deletion.
+
+Each new video has an Upload to Instagram checkbox, checked by default. Before starting the upload, uncheck it to save instagram=FALSE; checked saves TRUE. The selection is locked once uploading starts to keep retries consistent. uploaded_on_instagram starts at FALSE regardless of selection; your publishing workflow can set it to TRUE after publishing. Existing Upload_on_instagram or upload_on_instagram headers are renamed automatically without changing stored values. This app does not publish to Instagram itself.
 
 ### n8n / YouTube
 
@@ -132,7 +144,7 @@ Or `docker compose up -d --build`, then put your HTTPS reverse proxy in front of
 
 ## Verification status
 
-All 36 tests and TypeScript checking passed after the eight-column update. Tests cover exact header/row order, seven-column extension, boolean values, blank rows, duplicate keys, and preserving published/completed rows. Live AWS CORS and region inspection was denied by this environment (EACCES). No bucket configuration was changed. Live S3/Google integration still needs verification.
+Automated checks cover schema migration, boolean flags, row identity, deletion ordering, stale selections, shared objects, partial S3 failures, and existing authentication/upload behavior. Live S3 and Google Sheets deletion must be verified with disposable files in the configured deployment.
 
 If login reports missing configuration, replace the template AUTH_PASSWORD and JWT_SECRET values in your local environment and restart the app. The source archive intentionally excludes .env.local and all actual credentials.
 

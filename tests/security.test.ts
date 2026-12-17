@@ -33,6 +33,11 @@ describe('JWT boundaries', () => {
 describe('upload validation', () => {
   const valid = { id: 'b81c564c-7795-4eba-8330-d072f74483cb', title: 'My video', description: '', video: { name: 'video.mp4', type: 'video/mp4', size: 1000 }, thumbnail: { name: 'cover.jpg', type: 'image/jpeg', size: 100 } };
   it('accepts a complete upload', () => { expect(uploadSchema.safeParse(valid).success).toBe(true); });
+  it('defaults Instagram selection to true while preserving an unchecked selection', () => {
+    expect(uploadSchema.parse(valid).instagram).toBe(true);
+    expect(uploadSchema.parse({ ...valid, instagram: false }).instagram).toBe(false);
+    expect(uploadSchema.safeParse({ ...valid, instagram: 'FALSE' }).success).toBe(false);
+  });
   it('rejects oversized files, unsupported media, missing thumbnails and blank titles', () => {
     expect(uploadSchema.safeParse({ ...valid, video: { ...valid.video, size: MAX_VIDEO + 1 } }).success).toBe(false);
     expect(uploadSchema.safeParse({ ...valid, video: { ...valid.video, type: 'text/html' } }).success).toBe(false);
